@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subliminal - Prototipo Completo</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      font-family: sans-serif;
+    }
+
+    #instructions {
+      background-color: #222;
+      color: #fff;
+      padding: 10px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    #game {
+      display: flex;
+      flex: 1;
+    }
+
+    .section {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 18px;
+      color: white;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: flex 0.5s, background-color 0.5s;
+    }
+
+    #section1 { background-color: #f94144; animation: pulse 2s infinite; } /* pulsazione vincitore */
+    #section2 { background-color: #f77f3b; }
+    #section3 { background-color: #f79c59; }
+
+    .content {
+      position: absolute;
+      text-align: center;
+      padding: 5px;
+      word-wrap: break-word;
+      max-width: 90%;
+      max-height: 90%;
+      opacity: 0;
+      transition: opacity 1s;
+    }
+
+    .visible { opacity: 1; }
+
+    #disclaimer {
+      font-size: 12px;
+      padding: 5px;
+      background: #222;
+      color: #fff;
+      text-align: center;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes shimmer {
+      0% { filter: brightness(100%); }
+      50% { filter: brightness(110%); }
+      100% { filter: brightness(100%); }
+    }
+
+    .secondary { animation: shimmer 3s infinite; }
+  </style>
+</head>
+<body>
+
+<div id="instructions">
+⚡ Clicca su una sezione per caricare il tuo contenuto (testo o immagine locale). <br>
+🏆 Solo un vincitore alla volta: l'ultimo cliccatore ottiene la sezione grande. <br>
+⏱ La sezione grande resta fino al prossimo click o fino a mezzanotte.
+</div>
+
+<div id="game">
+  <div id="section1" class="section"><div class="content">Clicca per caricare</div></div>
+  <div id="section2" class="section secondary"><div class="content">Clicca per caricare</div></div>
+  <div id="section3" class="section secondary"><div class="content">Clicca per caricare</div></div>
+</div>
+
+<div id="disclaimer">
+⚠️ Attenzione: gli utenti sono responsabili dei contenuti inseriti. Non inserire testi o immagini offensivi o illegali.
+</div>
+
+<script>
+const sections = [
+  document.getElementById('section1'),
+  document.getElementById('section2'),
+  document.getElementById('section3')
+];
+
+let currentWinner = null;
+
+// Blocchi secondari leggermente più piccoli
+function resetSections() {
+  sections.forEach((sec, i) => {
+    if(i === 0) sec.style.flex = 1;   
+    else sec.style.flex = 0.9;        
+  });
+  currentWinner = null;
+}
+
+// Controllo mezzanotte
+function isMidnight() {
+  const now = new Date();
+  return now.getHours() === 0 && now.getMinutes() === 0;
+}
+
+sections.forEach((section) => {
+  section.addEventListener('click', () => {
+    const contentDiv = section.querySelector('.content');
+
+    // Upload immagine locale
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.onchange = e => {
+      const file = e.target.files[0];
+      if(file) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          contentDiv.innerHTML = `<img src="${ev.target.result}" alt="user content" style="max-width:100%; max-height:100%;">`;
+          contentDiv.classList.add('visible');
+        }
+        reader.readAsDataURL(file);
+      }
+    }
+
+    // Testo o immagine
+    const choice = prompt("Vuoi inserire (1) Testo o (2) Immagine? Digita 1 o 2", "1");
+    if(!choice) return;
+
+    if(choice === "1") {
+      let text = prompt("Inserisci il tuo testo (max 100 caratteri):", "");
+      if(text) {
+        if(text.length > 100) text = text.slice(0,100);
+        contentDiv.innerHTML = text;
+        contentDiv.classList.add('visible');
+      }
+    } else if(choice === "2") {
+      fileInput.click();
+    } else {
+      alert("Scelta non valida.");
+      return;
+    }
+
+    // Aggiorna vincitore
+    resetSections();
+    section.style.flex = 2; // grandezza vincitore
+    currentWinner = section;
+  });
+});
+
+// Reset automatico a mezzanotte
+setInterval(() => {
+  if(isMidnight()) resetSections();
+}, 60000);
+</script>
+
+</body>
+</html>
